@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Battle Pro</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:'Segoe UI',sans-serif;
+  background:linear-gradient(135deg,#1e3c72,#2a5298);
+  color:white;
+}
+
+/* HUD */
+.hud{
+  display:flex;
+  justify-content:space-between;
+  padding:15px;
+  font-size:14px;
+  background:rgba(0,0,0,0.2);
+}
+
+/* SCREEN */
+.screen{
+  display:none;
+  height:calc(100vh - 60px);
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+}
+.active{display:flex;}
+
+/* CARD */
+.card{
+  background:rgba(255,255,255,0.1);
+  backdrop-filter:blur(12px);
+  padding:25px;
+  border-radius:20px;
+  width:90%;
+  max-width:350px;
+  text-align:center;
+}
+
+/* BUTTON */
+button{
+  width:100%;
+  padding:14px;
+  margin-top:10px;
+  border:none;
+  border-radius:12px;
+  font-size:16px;
+  font-weight:bold;
+  background:linear-gradient(135deg,#00c6ff,#0072ff);
+  color:white;
+}
+
+/* INPUT */
+input{
+  width:100%;
+  padding:14px;
+  font-size:18px;
+  border-radius:12px;
+  border:none;
+  text-align:center;
+}
+
+/* QUESTION */
+#question{
+  font-size:36px;
+  margin:20px 0;
+}
+
+/* FEEDBACK */
+.correct{color:#00ffcc;}
+.wrong{color:#ff4d4d;}
+
+/* SPLASH */
+#splash{
+  background:linear-gradient(135deg,#000428,#004e92);
+}
+</style>
+</head>
+
+<body>
+
+<!-- HUD -->
+<div class="hud">
+  <div>💰 <span class="coins">0</span></div>
+  <div>⭐ Lv <span class="level">1</span></div>
+  <div>🏆 <span class="score">0</span></div>
+</div>
+
+<!-- SPLASH -->
+<div id="splash" class="screen active">
+  <div class="card">
+    <h1 style="font-size:40px;">🕵️</h1>
+    <h2>Math Battle</h2>
+    <p>Loading...</p>
+  </div>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="screen">
+  <div class="card">
+    <h1>Math Battle</h1>
+    <button onclick="startGame()">PLAY</button>
+    <button onclick="dailyReward()">Daily Reward</button>
+    <button onclick="claimReward()">🎁 Nonton Iklan (10 Coin)</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div class="card">
+    <div id="question"></div>
+
+    <input id="answer" type="number" placeholder="Jawaban...">
+
+    <button onclick="check()">JAWAB</button>
+    <button onclick="skip()">Skip (5 coin)</button>
+  </div>
+</div>
+
+<script>
+window.onload = function(){
+  console.log("Game Loaded");
+};
+
+let coins = parseInt(localStorage.getItem("coins")) || 0;
+let level = parseInt(localStorage.getItem("level")) || 1;
+let score = 0;
+
+let num1, num2, correct;
+
+function updateUI(){
+  document.querySelectorAll(".coins").forEach(e => e.innerText = coins);
+  document.querySelectorAll(".level").forEach(e => e.innerText = level);
+  document.querySelectorAll(".score").forEach(e => e.innerText = score);
+}
+
+// ===== REWARD ADS (SIMULASI) =====
+function showRewardAd(callback){
+  console.log("Reward Ad (test)");
+  setTimeout(() => {
+    callback(true);
+  }, 1000);
+}
+
+function claimReward(){
+  showRewardAd(function(success){
+    if(success){
+      coins += 10;
+      localStorage.setItem("coins", coins);
+      updateUI();
+      alert("Kamu dapat 10 coin!");
+    } else {
+      alert("Iklan belum selesai");
+    }
+  });
+}
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function startGame(){
+  score = 0;
+  updateUI();
+  show("game");
+  newQ();
+}
+
+function newQ(){
+  let max = level * 10;
+
+  num1 = Math.floor(Math.random()*max);
+  num2 = Math.floor(Math.random()*max);
+
+  let ops = ["+","-","*"];
+  let op = ops[Math.floor(Math.random()*ops.length)];
+
+  if(op==="+") correct = num1+num2;
+  if(op==="-") correct = num1-num2;
+  if(op==="*") correct = num1*num2;
+
+  document.getElementById("question").innerText = `${num1} ${op} ${num2}`;
+}
+
+function check(){
+  let input = document.getElementById("answer");
+  let val = Number(input.value);
+
+  if(val === correct){
+    input.classList.remove("wrong");
+    input.classList.add("correct");
+
+    score++;
+    coins++;
+
+    if(score % 5 === 0){
+      level++;
+      localStorage.setItem("level", level);
+    }
+
+    localStorage.setItem("coins", coins);
+
+    updateUI();
+    setTimeout(newQ, 300);
+  } else {
+    input.classList.remove("correct");
+    input.classList.add("wrong");
+
+    setTimeout(()=>{
+      alert("Game Over! Score: " + score);
+      show("menu");
+    },300);
+  }
+
+  input.value="";
+}
+
+function skip(){
+  if(coins >=5){
+    coins -=5;
+    localStorage.setItem("coins", coins);
+    updateUI();
+    newQ();
+  } else {
+    alert("Coin tidak cukup!");
+  }
+}
+
+function dailyReward(){
+  let last = localStorage.getItem("daily");
+  let now = Date.now();
+
+  if(!last || now - last > 86400000){
+    coins += 20;
+    localStorage.setItem("coins", coins);
+    localStorage.setItem("daily", now);
+    alert("Dapat 20 coin!");
+    updateUI();
+  } else {
+    alert("Sudah klaim hari ini!");
+  }
+}
+
+/* SPLASH AUTO */
+setTimeout(()=>{
+  show("menu");
+  updateUI();
+}, 2500);
+</script>
+
+</body>
+</html>
